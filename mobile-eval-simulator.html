@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINE OA 選單設計評估手機實看模擬器（4格/6格 × 全版/半版 × v4.6風格）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b222b; color: #e8f4f6;
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+  }
+  .eval-controls {
+    width: 100%; max-width: 440px; padding: 8px 10px;
+    background: #12343e; border-bottom: 1px solid #2c5f6b;
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center;
+  }
+  .mode-btn {
+    border: 1px solid #4d8592; background: #163f4a; color: #e8f4f6;
+    border-radius: 999px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .mode-btn.active { background: #f0ab4b; border-color: #f0ab4b; color: #1c1406; }
+  .phone {
+    width: 100%; max-width: 390px; height: 800px;
+    display: flex; flex-direction: column; background: #8cabd9; color: #111;
+    border-left: 1px solid #2c5f6b; border-right: 1px solid #2c5f6b; overflow: hidden;
+  }
+  .line-header {
+    background: #12343e; color: #e8f4f6; padding: 9px 12px;
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    border-bottom: 1px solid #2c5f6b;
+  }
+  .line-header .title { font-size: 14px; font-weight: 800; }
+  .line-header .sub { font-size: 11px; color: #bfe0e6; }
+  .badge-mode {
+    font-size: 11px; background: #f0ab4b; color: #1c1406; padding: 3px 8px;
+    border-radius: 999px; font-weight: 800; white-space: nowrap;
+  }
+  .chat-body {
+    flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .msg-row { display: flex; flex-direction: column; gap: 4px; }
+  .msg-row.user { align-items: flex-end; }
+  .msg-row.bot { align-items: flex-start; }
+  .bubble-user {
+    background: #8de055; color: #111; padding: 7px 11px; border-radius: 13px;
+    font-size: 12.5px; font-weight: 700; max-width: 82%;
+  }
+  .bubble-bot-text {
+    background: #fff; color: #111; padding: 8px 11px; border-radius: 13px;
+    font-size: 12.5px; line-height: 1.45; max-width: 88%; box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+  }
+  .carousel-row {
+    display: flex; gap: 8px; overflow-x: auto; width: 100%; padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+  }
+  .rich-card-msg {
+    flex: 0 0 264px; scroll-snap-align: start; border-radius: 12px; overflow: hidden;
+    background: #0b222b; box-shadow: 0 4px 12px rgba(0,0,0,0.22); position: relative;
+  }
+  .rich-card-msg.single { flex: 0 0 296px; }
+  .rich-card-msg img { width: 100%; display: block; aspect-ratio: 1 / 1; }
+  .card-hotspots {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+  }
+  .card-hotspots .top-zone { flex: 1; }
+  .card-hotspots .bottom-zones { height: 15%; display: grid; grid-template-columns: 1fr 1fr; }
+  .card-hotspots a, .card-hotspots button {
+    background: transparent; border: 0; cursor: pointer; display: block; width: 100%; height: 100%;
+  }
+  .rich-menu-wrap {
+    position: relative; width: 100%; flex-shrink: 0; background: #0b222b; border-top: 2px solid #2c5f6b;
+  }
+  .rich-menu-img-box { position: relative; width: 100%; }
+  .rich-menu-img-box.full { aspect-ratio: 2500 / 1686; }
+  .rich-menu-img-box.half { aspect-ratio: 2500 / 843; }
+  .rich-menu-img-box img { width: 100%; height: 100%; display: block; }
+  .rich-menu-grid { position: absolute; inset: 0; display: grid; }
+  .grid-4full { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+  .grid-6full { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+  .grid-4half { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; }
+  .grid-6half { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+  .rm-slot { display: block; width: 100%; height: 100%; background: transparent; border: 0; cursor: pointer; }
+  .rm-slot:hover { background: rgba(240, 171, 75, 0.14); }
+  .rich-menu-bar {
+    background: #12343e; color: #e8f4f6; padding: 5px 12px; font-size: 11.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+  }
+  .metrics-strip {
+    background: #0e2c36; color: #cfe8ec; padding: 4px 10px; font-size: 11px;
+    display: flex; justify-content: space-between; border-top: 1px solid #2c5f6b; flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+  <div class="eval-controls">
+    <button class="mode-btn active" data-mode="4full" onclick="setMode('4full')">4格全版 (推薦)</button>
+    <button class="mode-btn" data-mode="6full" onclick="setMode('6full')">6格全版 (v4.6)</button>
+    <button class="mode-btn" data-mode="4half" onclick="setMode('4half')">4格半版</button>
+    <button class="mode-btn" data-mode="6half" onclick="setMode('6half')">6格半版</button>
+  </div>
+  <div class="phone">
+    <div class="line-header">
+      <div>
+        <div class="title">互動水族館｜智能AI客服</div>
+        <div class="sub">@913nnbja・v4.6 視覺統一評估</div>
+      </div>
+      <span class="badge-mode" id="mode-badge">4格全版 2500×1686</span>
+    </div>
+    <div class="chat-body" id="chat-body">
+      <div class="msg-row bot">
+        <div class="bubble-bot-text">
+          歡迎來到互動水族館！本模擬器可即時切換 <strong>4格/6格 × 全版/半版</strong>。<br>
+          在推薦「<strong>4格全版</strong>」點擊下方 <strong>02 預約取貨・我的訂單</strong> 或 <strong>04 常見問題・智能AI客服</strong>，將回傳 <strong>2 卡並列 Carousel</strong>（完整保留 6 張圖文簡報卡）。
+        </div>
+      </div>
+    </div>
+    <div class="metrics-strip">
+      <span id="metric-cell">單格實寬：195.0×131.5 px</span>
+      <span id="metric-chat">聊天可視區：436.0 px (390寬)</span>
+    </div>
+    <div class="rich-menu-wrap">
+      <div class="rich-menu-img-box full" id="rm-box">
+        <img id="rm-img" src="./assets/menus/rich-menu-4grid-2500x1686-v46.png" alt="LINE OA 圖文選單">
+        <div class="rich-menu-grid grid-4full" id="rm-grid"></div>
+      </div>
+      <div class="rich-menu-bar" onclick="toggleMenu()">
+        <span id="bar-title">▲ 功能選單（4格全版・推薦）</span>
+        <span id="bar-dim">2500×1686</span>
+      </div>
+    </div>
+  </div>
+<script>
+  const SHOP_URL = 'https://saqinf101.github.io/aquarium-lineoa-demo/?from=richmenu#tank';
+  const ABOUT_URL = 'https://saqinf101.github.io/aquarium-lineoa-demo/?from=richmenu#store-about';
+  const CARDS = {
+    A: { img: './assets/cards/card-a-shop-1040x1040.png', leftUrl: SHOP_URL, rightCmd: '新手適合養什麼魚' },
+    B: { img: './assets/cards/card-b-pickup-1040x1040.png', leftUrl: SHOP_URL, rightCmd: '修改或取消預約單' },
+    C: { img: './assets/cards/card-c-orders-1040x1040.png', leftCmd: '查詢訂單 AQ-20261230-001', rightCmd: '詢問報價轉真人' },
+    D: { img: './assets/cards/card-d-store-info-1040x1040.png', leftUrl: ABOUT_URL, rightCmd: '預約取貨' },
+    E: { img: './assets/cards/card-e-faq-1040x1040.png', leftCmd: '新手適合養什麼魚', rightUrl: SHOP_URL },
+    F: { img: './assets/cards/card-f-support-1040x1040.png', leftCmd: '智能AI客服協助', rightUrl: SHOP_URL }
+  };
+
+  const MODES = {
+    '4full': {
+      label: '4格全版 2500×1686',
+      bar: '▲ 功能選單（4格全版・推薦）',
+      dim: '2500×1686',
+      cell: '單格實寬：195.0×131.5 px (+50%)',
+      chat: '聊天可視區：436.0 px (844-145-263)',
+      boxCls: 'full',
+      gridCls: 'grid-4full',
+      img: './assets/menus/rich-menu-4grid-2500x1686-v46.png',
+      slots: [
+        { label: '01 逛水族館選購', type: 'url', url: SHOP_URL },
+        { label: '02 預約取貨・我的訂單', type: 'carousel', cards: ['B', 'C'] },
+        { label: '03 營業資訊・門市地圖', type: 'url', url: ABOUT_URL },
+        { label: '04 常見問題・智能AI客服', type: 'carousel', cards: ['E', 'F'] }
+      ]
+    },
+    '6full': {
+      label: '6格全版 2500×1686',
+      bar: '▲ 功能選單（6格全版・v4.6對齊）',
+      dim: '2500×1686',
+      cell: '單格實寬：130.0×131.5 px',
+      chat: '聊天可視區：436.0 px (844-145-263)',
+      boxCls: 'full',
+      gridCls: 'grid-6full',
+      img: './assets/menus/rich-menu-6grid-2500x1686-v46.png',
+      slots: [
+        { label: '逛水族館選購', type: 'url', url: SHOP_URL },
+        { label: '預約取貨', type: 'carousel', cards: ['B'] },
+        { label: '我的訂單', type: 'carousel', cards: ['C'] },
+        { label: '營業資訊', type: 'url', url: ABOUT_URL },
+        { label: '常見問題', type: 'carousel', cards: ['E'] },
+        { label: '聯絡客服', type: 'carousel', cards: ['F'] }
+      ]
+    },
+    '4half': {
+      label: '4格半版 2500×843',
+      bar: '▲ 功能選單（4格半版・橫排）',
+      dim: '2500×843',
+      cell: '單格實寬：97.5×131.5 px',
+      chat: '聊天可視區：567.5 px (844-145-131.5)',
+      boxCls: 'half',
+      gridCls: 'grid-4half',
+      img: './assets/menus/rich-menu-4grid-2500x843-v46.png',
+      slots: [
+        { label: '逛水族館選購', type: 'url', url: SHOP_URL },
+        { label: '預約・查訂單', type: 'carousel', cards: ['B', 'C'] },
+        { label: '門市・地圖', type: 'url', url: ABOUT_URL },
+        { label: 'FAQ・AI客服', type: 'carousel', cards: ['E', 'F'] }
+      ]
+    },
+    '6half': {
+      label: '6格半版 2500×843',
+      bar: '▲ 功能選單（6格半版・壓縮）',
+      dim: '2500×843',
+      cell: '單格實寬：130.0×65.8 px',
+      chat: '聊天可視區：567.5 px (844-145-131.5)',
+      boxCls: 'half',
+      gridCls: 'grid-6half',
+      img: './assets/menus/rich-menu-6grid-2500x843-v46.png',
+      slots: [
+        { label: '逛水族館選購', type: 'url', url: SHOP_URL },
+        { label: '預約取貨', type: 'carousel', cards: ['B'] },
+        { label: '我的訂單', type: 'carousel', cards: ['C'] },
+        { label: '營業資訊', type: 'url', url: ABOUT_URL },
+        { label: '常見問題', type: 'carousel', cards: ['E'] },
+        { label: '聯絡客服', type: 'carousel', cards: ['F'] }
+      ]
+    }
+  };
+
+  let collapsed = false;
+  function toggleMenu() {
+    collapsed = !collapsed;
+    document.getElementById('rm-box').style.display = collapsed ? 'none' : 'block';
+  }
+
+  function renderCardHtml(k, isSingle) {
+    const c = CARDS[k];
+    const leftHtml = c.leftUrl
+      ? `<a href="${c.leftUrl}" target="_blank" rel="noopener" title="開啟網站"></a>`
+      : `<button onclick="appendText('${c.leftCmd}')"></button>`;
+    const rightHtml = c.rightUrl
+      ? `<a href="${c.rightUrl}" target="_blank" rel="noopener" title="開啟網站"></a>`
+      : `<button onclick="appendText('${c.rightCmd}')"></button>`;
+    return `<div class="rich-card-msg ${isSingle ? 'single' : ''}">
+      <img src="${c.img}" alt="Card ${k}">
+      <div class="card-hotspots">
+        <div class="top-zone"></div>
+        <div class="bottom-zones">${leftHtml}${rightHtml}</div>
+      </div>
+    </div>`;
+  }
+
+  function appendText(txt) {
+    const body = document.getElementById('chat-body');
+    const u = document.createElement('div');
+    u.className = 'msg-row user';
+    u.innerHTML = `<div class="bubble-user">${txt}</div>`;
+    body.appendChild(u);
+    const b = document.createElement('div');
+    b.className = 'msg-row bot';
+    b.innerHTML = `<div class="bubble-bot-text">智能AI客服：已收到「${txt}」，依 v4.6 圖文卡與 FAQ 資料庫為您說明（未標價品項將轉真人報價）。</div>`;
+    body.appendChild(b);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function triggerSlot(slot) {
+    if (slot.type === 'url') {
+      window.open(slot.url, '_blank', 'noopener');
+      return;
+    }
+    const body = document.getElementById('chat-body');
+    const u = document.createElement('div');
+    u.className = 'msg-row user';
+    u.innerHTML = `<div class="bubble-user">${slot.label}</div>`;
+    body.appendChild(u);
+
+    const b = document.createElement('div');
+    b.className = 'msg-row bot';
+    const isSingle = slot.cards.length === 1;
+    b.innerHTML = `<div class="carousel-row">${slot.cards.map(k => renderCardHtml(k, isSingle)).join('')}</div>`;
+    body.appendChild(b);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function setMode(modeKey) {
+    const m = MODES[modeKey];
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === modeKey);
+    });
+    document.getElementById('mode-badge').textContent = m.label;
+    document.getElementById('metric-cell').textContent = m.cell;
+    document.getElementById('metric-chat').textContent = m.chat;
+    document.getElementById('bar-title').textContent = m.bar;
+    document.getElementById('bar-dim').textContent = m.dim;
+    const box = document.getElementById('rm-box');
+    box.className = `rich-menu-img-box ${m.boxCls}`;
+    box.style.display = 'block';
+    collapsed = false;
+    document.getElementById('rm-img').src = m.img;
+    const grid = document.getElementById('rm-grid');
+    grid.className = `rich-menu-grid ${m.gridCls}`;
+    grid.innerHTML = '';
+    m.slots.forEach(s => {
+      const btn = document.createElement('button');
+      btn.className = 'rm-slot';
+      btn.title = s.label;
+      btn.onclick = () => triggerSlot(s);
+      grid.appendChild(btn);
+    });
+  }
+
+  setMode('4full');
+  window.__evalTriggerSlot = (idx) => {
+    const active = document.querySelector('.mode-btn.active')?.dataset.mode || '4full';
+    triggerSlot(MODES[active].slots[idx]);
+  };
+  window.__evalSetMode = setMode;
+</script>
+</body>
+</html>
